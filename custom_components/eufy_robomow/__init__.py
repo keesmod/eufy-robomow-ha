@@ -126,7 +126,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await session_store.async_load()
     coordinator.session_store = session_store
 
-    try {
+    try:
         # Initial data fetch — raises ConfigEntryNotReady if the mower is unreachable
         await coordinator.async_config_entry_first_refresh()
 
