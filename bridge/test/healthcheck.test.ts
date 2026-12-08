@@ -66,6 +66,33 @@ test('the health check passes only for a running bridge reached with the token o
   assertNoSecrets(wrongToken.stdout + wrongToken.stderr);
 });
 
+test('the health check accepts Supervisor string hosts in the options file', async (t) => {
+  const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const port = await runningBridge(t);
+  const dir = await mkdtemp(join(tmpdir(), 'eufy-mower-health-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const optionsPath = join(dir, 'options.json');
+  const env = environment(port);
+  await writeFile(
+    optionsPath,
+    JSON.stringify({
+      token: env[ENV.token],
+      email: env[ENV.email],
+      password: env[ENV.password],
+      country: env[ENV.country],
+      hosts: `${'a'.repeat(64)}=192.0.2.10`,
+    }),
+  );
+  const result = await healthcheck({
+    [ENV.options_file]: optionsPath,
+    [ENV.port]: String(port),
+    [ENV.bind_address]: '127.0.0.1',
+  });
+  assert.equal(result.code, 0, result.stderr);
+});
+
 test('the health check fails without a listener or with an invalid configuration', async (t) => {
   const port = await runningBridge(t);
   const unreachable = await healthcheck(environment(port + 1 > 65_535 ? port - 1 : port + 1));

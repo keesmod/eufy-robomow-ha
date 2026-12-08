@@ -11,9 +11,10 @@ Cloud entities (backed by DP155 via Tuya mobile API):
 
 Path distance is a fixed 3-option select; see select.py.
 
-With the mower bridge backend only Cut Height and Volume exist. They read the
-bridge's state document and write through its opt-in settings route. The cloud
-entities have no bridge route.
+With the mower bridge backend, Cut Height and Volume read the bridge's state
+document and write through its opt-in settings route. Edge Distance and Pad
+Direction are also exposed read-only from the bridge's cloud work parameters in
+control mode.
 """
 
 from __future__ import annotations

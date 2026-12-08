@@ -21,6 +21,23 @@ files, because the mower id the integration stores depends on them. A rollback
 of the app restores the app backup that the update created, which brings back
 the previous version with its options and data.
 
+## 0.14.3 - 2026-12-08
+
+### Fix Supervisor options healthcheck and HTTP/teardown edge cases
+
+- `parseOptions()` now accepts string `hosts` values (matching Supervisor's
+  `ha_app/config.yaml` `hosts: str?` schema) so the app container healthcheck
+  succeeds when `hosts` is configured.
+- Malformed HTTP request URLs now return `400 invalid_request` instead of
+  throwing an uncaught exception in the bridge HTTP server.
+- Bridge `#teardown()` now awaits in-flight cloud state reads before calling
+  `client.shutdown()`.
+
+Evidence: software-verified through bridge config, HTTP server and lifecycle
+tests plus container smoke checks.
+Upgrade: rebuild or reinstall bridge/app 0.14.3 and keep the existing data
+directory. Rollback: restore bridge/app 0.14.2.
+
 ## 0.14.2 - 2026-11-22
 
 ### Lock qs 6.17.1

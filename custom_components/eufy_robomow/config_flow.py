@@ -72,7 +72,10 @@ def _discover_devices(email: str, password: str) -> list[dict]:
     """Log in and return all discoverable devices. Raises on failure."""
     from .cloud import EufyCloudClient
     client = EufyCloudClient(email=email, password=password, device_id="")
-    devices = client.list_all_devices()
+    try:
+        devices = client.list_all_devices()
+    finally:
+        client.close()
     if not devices:
         raise NoDevicesFound("No devices with a local key found in this account")
     return devices

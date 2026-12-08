@@ -1414,7 +1414,13 @@ export class MowerBridge {
     this.#lifetime.abort();
     this.#connecting?.controller.abort();
     await this.#connecting?.done;
-    await Promise.allSettled([this.#discovering, ...this.#queries.values(), ...this.#writes.values(), this.#maps?.close()]);
+    await Promise.allSettled([
+      this.#discovering,
+      ...this.#queries.values(),
+      ...this.#cloudStateReads.values(),
+      ...this.#writes.values(),
+      this.#maps?.close(),
+    ]);
     const server = this.#server;
     const client = this.#client;
     this.#server = undefined;

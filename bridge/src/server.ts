@@ -112,7 +112,13 @@ export function createPrivateServer(token: string, api: PrivateApi): Server {
       json(response, 401, { error: 'unauthorized' }, { 'WWW-Authenticate': 'Bearer' });
       return;
     }
-    const url = new URL(request.url ?? '/', 'http://bridge');
+    let url: URL;
+    try {
+      url = new URL(request.url ?? '/', 'http://bridge');
+    } catch {
+      json(response, 400, { error: 'invalid_request' });
+      return;
+    }
     const matched = route(api, request, url);
     if (!matched) {
       json(response, 404, { error: 'not_found' });

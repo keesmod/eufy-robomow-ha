@@ -193,7 +193,7 @@ the dock. Nothing is inferred from battery level, age, absence or inactivity.
 
 Start while paused sends resume, and a resume refused because the mower was
 resumed elsewhere makes the next start a start. `bridge_activity_source`
-(`report` or `command`) and `bridge_activity_observed_at` show where the
+(`report`, `command` or `cloud`) and `bridge_activity_observed_at` show where the
 activity comes from. `bridge_activity` stays the polled value, and
 `bridge_status` shows the library's status state: `reported`, `missing`,
 `invalid` or `unconfirmed`. The cloud charger status and contact are separate

@@ -142,5 +142,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator = hass.data[DOMAIN][entry.entry_id]
         if coordinator.session_store:
             await coordinator.session_store.async_save()
+        if getattr(coordinator, "cloud", None) is not None:
+            coordinator.cloud.close()
         hass.data[DOMAIN].pop(entry.entry_id)
     return unload_ok

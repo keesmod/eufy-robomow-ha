@@ -32,7 +32,7 @@
     "step": {
       "init": {
         "title": "Eufy Robomow options",
-        "description": "Observe-only disables mower and settings writes. The local backend polls the mower itself. The bridge backend reads state from the dedicated mower bridge and routes start, pause, resume and dock through it while the bridge runs in control mode. Dock uses the bridge's stop route, which returns the owned E15 to the dock. Settings have no bridge route. The map is always read-only. The external map source reads the map source URL, leave it empty to disable the map entity. The bridge map source reads the mower bridge's map route and needs the bridge backend.",
+        "description": "Observe-only disables mower and settings writes. The local backend polls the mower itself. The bridge backend reads state from the dedicated mower bridge and routes start, pause, resume and dock through it while the bridge runs in control mode. Dock uses the bridge's stop route, which returns the owned E15 to the dock. Opt-in bridge settings routes require control mode and bridge settings_mode=write. The map is always read-only. The external map source reads the map source URL, leave it empty to disable the map entity. The bridge map source reads the mower bridge's map route and needs the bridge backend.",
         "data": {
           "operating_mode": "Operating mode",
           "backend": "Mower backend",
