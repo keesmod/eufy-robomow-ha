@@ -112,3 +112,12 @@ test('the history table drops distance and area columns without values', () => {
   assert.equal((measured.match(/<th>/g) ?? []).length, 5);
   assert.equal((measured.match(/<td>/g) ?? []).length, 10);
 });
+test('uncertain commands and bridge confirmation evidence render Dutch labels', () => {
+  const uncertain = render('mowing', {backend:'bridge', command:{state:'uncertain'}});
+  assert.match(uncertain('command').textContent, /onzeker/i);
+  assert.match(uncertain('command').textContent, /Controleer de maaier/i);
+  const confirmed = render('mowing', {backend:'bridge', command:{state:'confirmed', evidence:'bridge:mowing'}});
+  assert.match(confirmed('command').textContent, /bridge/i);
+  const stopped = render('docked', {backend:'bridge', command:{state:'confirmed', evidence:'bridge:map_saving'}});
+  assert.match(stopped('command').textContent, /kaart/i);
+});

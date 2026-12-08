@@ -33,6 +33,7 @@ import logging
 import math
 import random
 import string
+import threading
 import time
 import uuid
 from typing import Any
@@ -459,6 +460,7 @@ class EufyCloudClient:
         self._email = email
         self._password = password
         self._device_id = device_id
+        self._lock = threading.RLock()
 
         # Eufy REST session state
         self._eufy_token: str | None = None
@@ -493,6 +495,12 @@ class EufyCloudClient:
             {"User-Agent": "TY-UA=APP/Android/2.4.0/SDK/null"}
         )
 
+    def close(self) -> None:
+        """Close the underlying HTTP sessions."""
+        with self._lock:
+            self._eufy_session.close()
+            self._tuya_session.close()
+
     # ── Eufy login ────────────────────────────────────────────────────────────
 
     def _eufy_login(self) -> None:
@@ -518,7 +526,8 @@ class EufyCloudClient:
         if not isinstance(data, dict) or "access_token" not in data:
             msg = ""
             if isinstance(data, dict):
-                msg = data.get("msg") or data.get("message") or data.get("error") or str(data)
+                raw_msg = data.get("msg") or data.get("message") or data.get("error")
+                msg = str(raw_msg) if isinstance(raw_msg, str) else "unexpected response"
             if 400 <= resp.status_code < 500:
                 # Client error → credentials rejected by the server
                 raise ValueError(
@@ -593,8 +602,8 @@ class EufyCloudClient:
             # re-authenticate; everything else is a device-side error that a
             # fresh session would not fix.
             if error_code in _SESSION_ERROR_CODES or "SESSION" in error_code.upper():
-                raise TuyaSessionError(f"Session error [{error_code}]: {payload}")
-            raise RuntimeError(f"Device error [{error_code}]: {payload}")
+                raise TuyaSessionError(f"Session error [{error_code}]")
+            raise RuntimeError(f"Device error [{error_code}]")
 
         return payload["result"]
 
@@ -649,14 +658,15 @@ class EufyCloudClient:
         Device-side errors (DEVICE_OFFLINE, etc.) are not retried because
         invalidating the session won't fix them.
         """
-        try:
-            return self._tuya_request(*args, **kwargs)
-        except TuyaSessionError as exc:
-            _LOGGER.warning(
-                "Tuya session expired (%s) — re-authenticating and retrying once", exc
-            )
-            self._invalidate_sessions()
-            return self._tuya_request(*args, **kwargs)
+        with self._lock:
+            try:
+                return self._tuya_request(*args, **kwargs)
+            except TuyaSessionError as exc:
+                _LOGGER.warning(
+                    "Tuya session expired (%s) — re-authenticating and retrying once", exc
+                )
+                self._invalidate_sessions()
+                return self._tuya_request(*args, **kwargs)
 
     # ── Public API ────────────────────────────────────────────────────────────
 
@@ -772,42 +782,43 @@ class EufyCloudClient:
         All five settings are always written together.  Unchanged fields are
         read from the device first to preserve them.
         """
-        # Read current values so we can fill in any unchanged fields.
-        current = self.get_settings()
+        with self._lock:
+            # Read current values so we can fill in any unchanged fields.
+            current = self.get_settings()
 
-        new_edge_mm = edge_mm if edge_mm is not None else current["edge_mm"]
-        new_path_mm = path_mm if path_mm is not None else current["path_mm"]
-        new_travel_speed = (
-            travel_speed if travel_speed is not None else current["travel_speed"]
-        )
-        new_blade_speed = (
-            blade_speed if blade_speed is not None else current["blade_speed"]
-        )
-        new_pad_direction = (
-            pad_direction if pad_direction is not None else current["pad_direction"]
-        )
+            new_edge_mm = edge_mm if edge_mm is not None else current["edge_mm"]
+            new_path_mm = path_mm if path_mm is not None else current["path_mm"]
+            new_travel_speed = (
+                travel_speed if travel_speed is not None else current["travel_speed"]
+            )
+            new_blade_speed = (
+                blade_speed if blade_speed is not None else current["blade_speed"]
+            )
+            new_pad_direction = (
+                pad_direction if pad_direction is not None else current["pad_direction"]
+            )
 
-        blob155 = _encode_dp155(
-            new_edge_mm,
-            new_path_mm,
-            new_travel_speed,
-            new_blade_speed,
-            new_pad_direction,
-        )
-        _LOGGER.debug(
-            "Publishing DP155: edge=%dmm path=%dmm travel=%s blade=%s pad=%d°",
-            new_edge_mm,
-            new_path_mm,
-            new_travel_speed,
-            new_blade_speed,
-            new_pad_direction,
-        )
-        self._tuya_request_with_retry(
-            "tuya.m.device.dp.publish",
-            data={
-                "devId": self._device_id,
-                "gwId": self._device_id,
-                "uid": self._tuya_username,
-                "dps": {"155": blob155},
-            },
-        )
+            blob155 = _encode_dp155(
+                new_edge_mm,
+                new_path_mm,
+                new_travel_speed,
+                new_blade_speed,
+                new_pad_direction,
+            )
+            _LOGGER.debug(
+                "Publishing DP155: edge=%dmm path=%dmm travel=%s blade=%s pad=%d°",
+                new_edge_mm,
+                new_path_mm,
+                new_travel_speed,
+                new_blade_speed,
+                new_pad_direction,
+            )
+            self._tuya_request_with_retry(
+                "tuya.m.device.dp.publish",
+                data={
+                    "devId": self._device_id,
+                    "gwId": self._device_id,
+                    "uid": self._tuya_username,
+                    "dps": {"155": blob155},
+                },
+            )

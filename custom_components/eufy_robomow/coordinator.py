@@ -49,6 +49,8 @@ from .const import (
     BRIDGE_SPEED_OPTIONS,
     BRIDGE_WORK_PARAMETER_KEYS,
     BRIDGE_WRITABLE_SETTING_DPS,
+    DP_CHILD_PROTECTION,
+    DP_RAIN_DETECTION,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -849,8 +851,8 @@ class EufyMowerCoordinator(DataUpdateCoordinator[dict]):
                 return
             operation.finish("timeout")
             raise HomeAssistantError(
-                "Command sent, but the mower did not confirm its state within 35 seconds. "
-                "It may still execute; check the mower before retrying."
+                f"Command sent, but the mower did not confirm its state within {int(timeout)} seconds. "
+                "It may still execute, check the mower before retrying."
             ) from exc
         except asyncio.CancelledError:
             operation.finish("interrupted")
@@ -1041,6 +1043,10 @@ class EufyMowerCoordinator(DataUpdateCoordinator[dict]):
         if self.backend == BACKEND_BRIDGE:
             await self._async_set_bridge_setting(dp, value)
             return
+        if dp in {DP_RAIN_DETECTION, DP_CHILD_PROTECTION}:
+            raise HomeAssistantError(
+                "Rain stop and child protection are read only. Change them in the Eufy app."
+            )
         self._require_writes_available()
         _LOGGER.debug("Sending command DP %s = %s", dp, value)
         try:

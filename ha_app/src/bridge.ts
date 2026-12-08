@@ -979,6 +979,7 @@ export class MowerBridge {
    * retain their existing refresh window and generation guard.
    */
   #refreshCloudState(mowers: MowerModule, id: string): Promise<void> {
+    if (this.#lifetime.signal.aborted) return Promise.resolve();
     const cloud = this.#cloudStatus.get(id);
     const refresh = this.#dependencies.cloudStateRefreshMs ?? DEFAULT_CLOUD_STATE_REFRESH_MS;
     if (cloud && this.#now() - cloud.askedAt < refresh) return Promise.resolve();
@@ -1414,7 +1415,13 @@ export class MowerBridge {
     this.#lifetime.abort();
     this.#connecting?.controller.abort();
     await this.#connecting?.done;
-    await Promise.allSettled([this.#discovering, ...this.#queries.values(), ...this.#writes.values(), this.#maps?.close()]);
+    await Promise.allSettled([
+      this.#discovering,
+      ...this.#queries.values(),
+      ...this.#writes.values(),
+      this.#maps?.close(),
+    ]);
+    await Promise.allSettled([...this.#cloudStateReads.values()]);
     const server = this.#server;
     const client = this.#client;
     this.#server = undefined;

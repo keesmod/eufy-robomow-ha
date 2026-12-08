@@ -509,15 +509,6 @@ class EufyGenericSensor(CoordinatorEntity[EufyMowerCoordinator], SensorEntity):
         # Decode blob/string values for human readability
         return _decode_blob(raw)
 
-    async def async_added_to_hass(self) -> None:
-        """Register for coordinator updates."""
-        await super().async_added_to_hass()
-        self.async_on_remove(self.coordinator.async_add_listener(self._handle_update))
-
-    def _handle_update(self) -> None:
-        """Handle coordinator update."""
-        self.async_write_ha_state()
-
 
 class EufySessionHistorySensor(CoordinatorEntity[EufyMowerCoordinator], SensorEntity):
     """Expose a bounded view; the private store owns full session summaries."""

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import net from 'node:net';
 import { test } from 'node:test';
 import { ApiError } from '../src/errors.ts';
 import { MOWERS_PATH, RawReply, STATE_PATH, createPrivateServer, type MapRequest, type PrivateApi } from '../src/server.ts';
@@ -192,5 +193,24 @@ test('the settings route is POST only, reads the value from the query and ignore
     }
     assert.equal((await call(base, `${MOWERS_PATH}/abc/settings/mow_height?value=45`, { method: 'POST' })).status, 401, 'the route needs the token');
     assert.equal(settings.length, 3, 'refused requests never reach the route');
+  });
+});
+
+test('a malformed request URL returns 400 invalid_request without crashing the server', async () => {
+  await withServer(async (base) => {
+    const port = Number(new URL(base).port);
+    const rawReply = await new Promise<string>((resolve, reject) => {
+      const socket = net.connect(port, '127.0.0.1', () => {
+        socket.write(`GET //[::1 HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer ${TOKEN}\r\nConnection: close\r\n\r\n`);
+      });
+      const chunks: Buffer[] = [];
+      socket.on('data', (chunk) => chunks.push(chunk));
+      socket.on('error', reject);
+      socket.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    });
+    assert.match(rawReply, /^HTTP\/1\.1 400 Bad Request/);
+    assert.match(rawReply, /"error":"invalid_request"/);
+    const followUp = await call(base, STATE_PATH, { token: TOKEN });
+    assert.equal(followUp.status, 200);
   });
 });

@@ -126,11 +126,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await session_store.async_load()
     coordinator.session_store = session_store
 
-    # Initial data fetch — raises ConfigEntryNotReady if the mower is unreachable
-    await coordinator.async_config_entry_first_refresh()
+    try:
+        # Initial data fetch — raises ConfigEntryNotReady if the mower is unreachable
+        await coordinator.async_config_entry_first_refresh()
 
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except BaseException:
+        hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+        if cloud_client is not None:
+            await hass.async_add_executor_job(cloud_client.close)
+        raise
 
     return True
 
@@ -142,5 +148,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator = hass.data[DOMAIN][entry.entry_id]
         if coordinator.session_store:
             await coordinator.session_store.async_save()
+        if getattr(coordinator, "cloud_client", None) is not None:
+            await hass.async_add_executor_job(coordinator.cloud_client.close)
         hass.data[DOMAIN].pop(entry.entry_id)
     return unload_ok

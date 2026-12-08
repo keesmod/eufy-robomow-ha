@@ -175,7 +175,7 @@ Created only in `control`:
 ## Dashboard card
 
 1. Enable Advanced mode in your user profile. Then add
-   `/eufy_robomow/eufy-mower-card.js?v=0.7.4` as a JavaScript module under
+   `/eufy_robomow/eufy-mower-card.js?v=0.7.5` as a JavaScript module under
    **Settings → Dashboards → ⋮ → Resources**. The integration serves the file
    but does not add the resource.
 2. Create a dashboard from [`examples/dashboard.yaml`](examples/dashboard.yaml),
@@ -227,7 +227,7 @@ card version changes, update the `?v=` part of the dashboard resource.
 - Steps and rollback: [integration](docs/migration-and-rollback.md#upgrade-and-rollback-of-the-integration),
   [bridge app](docs/migration-and-rollback.md#upgrade-and-rollback-of-the-bridge-app)
   and [Docker bridge](docs/bridge-deployment.md#upgrade).
-- Current versions: integration 0.17.0 with card 0.7.4, bridge and app 0.14.2
+- Current versions: integration 0.17.1 with card 0.7.5, bridge and app 0.14.3
   on library 0.27.0. See
   [Release candidates](docs/release-candidates.md#current-candidate).
 - Per-version notes: [CHANGELOG.md](CHANGELOG.md) and

@@ -302,7 +302,11 @@ export function parseOptions(source: string): OptionValues {
     if (!OPTION_KEYS.includes(key as OptionKey)) throw new ConfigError('options_file', `has unknown key ${key}`);
     if (value === null) continue;
     if (key === 'hosts') {
-      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ConfigError(key, 'must be an object of id to host');
+      if (typeof value === 'string') {
+        values.hosts = value;
+        continue;
+      }
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ConfigError(key, 'must be a string or an object of id to host');
       const entries = Object.entries(value as Record<string, unknown>);
       for (const [, target] of entries) if (typeof target !== 'string') throw new ConfigError(key, 'must map every id to a host string');
       values.hosts = Object.fromEntries(entries as [string, string][]);

@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
     DOMAIN,
@@ -41,7 +42,7 @@ async def async_setup_entry(
         )
 
 
-class EufyCloudSelect(SelectEntity):
+class EufyCloudSelect(CoordinatorEntity[EufyMowerCoordinator], SelectEntity):
     """Base class for cloud setting selects."""
 
     _attr_has_entity_name = True
@@ -54,8 +55,7 @@ class EufyCloudSelect(SelectEntity):
         setting_name: str,
         options: list[str],
     ) -> None:
-        super().__init__()
-        self._coordinator = coordinator
+        super().__init__(coordinator)
         self._entry = entry
         self._setting_name = setting_name
         # _attr_options is the HA-standard attribute SelectEntity exposes via the
@@ -76,20 +76,11 @@ class EufyCloudSelect(SelectEntity):
     def current_option(self) -> str | None:
         """Return the current setting value."""
         cloud_key = f"cloud_{self._setting_name}"
-        return self._coordinator.data.get(cloud_key) if self._coordinator.data else None
+        return self.coordinator.data.get(cloud_key) if self.coordinator.data else None
 
     async def async_select_option(self, option: str) -> None:
         """Set the new option."""
-        await self._coordinator.async_set_cloud_setting(**{self._setting_name: option})
-
-    def _handle_update(self) -> None:
-        """Handle coordinator update."""
-        self.async_write_ha_state()
-
-    async def async_added_to_hass(self) -> None:
-        """Register for coordinator updates."""
-        await super().async_added_to_hass()
-        self.async_on_remove(self._coordinator.async_add_listener(self._handle_update))
+        await self.coordinator.async_set_cloud_setting(**{self._setting_name: option})
 
 
 class EufyTravelSpeedSelect(EufyCloudSelect):
@@ -124,9 +115,9 @@ class EufyPathDistanceSelect(EufyCloudSelect):
     @property
     def current_option(self) -> str | None:
         """Convert stored mm value back to the human-readable label."""
-        if not self._coordinator.data:
+        if not self.coordinator.data:
             return None
-        mm = self._coordinator.data.get(CLOUD_PATH_MM)
+        mm = self.coordinator.data.get(CLOUD_PATH_MM)
         if mm is None:
             return None
         return self._MM_TO_LABEL.get(int(mm))  # None if stored value ∉ {80,100,120}
@@ -134,4 +125,4 @@ class EufyPathDistanceSelect(EufyCloudSelect):
     async def async_select_option(self, option: str) -> None:
         """Convert label → mm before writing to cloud."""
         mm = PATH_DISTANCE_MM[option]
-        await self._coordinator.async_set_cloud_setting(path_mm=mm)
+        await self.coordinator.async_set_cloud_setting(path_mm=mm)

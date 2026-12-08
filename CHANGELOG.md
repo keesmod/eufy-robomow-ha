@@ -21,6 +21,29 @@ The session store has kept storage version 1 since 0.7.0 and the options have
 kept their keys since 0.11.0. An older version ignores an option it does not
 know, but saving the options there drops it.
 
+## 0.17.1 - 2026-12-08
+
+### Safety, availability and card hardening
+
+- Rain detection (DP 101) and child protection (DP 47) writes are now refused on
+  the local backend as well as the bridge backend, keeping safety interlocks
+  read-only.
+- Cloud select entities (`Travel Speed`, `Blade Speed`, `Path Distance`) now
+  inherit `CoordinatorEntity` so they report `unavailable` on coordinator
+  failure, and `EufyGenericSensor` no longer registers a duplicate coordinator
+  listener.
+- `EufyCloudClient` now serializes session access with a lock, closes its HTTP
+  sessions on unload and discovery exit, and omits raw upstream JSON payloads
+  from raised error messages.
+- The companion card (0.7.5) now translates `uncertain` command states and
+  `bridge:*` confirmation evidence, and stale options/docs wording is updated.
+
+Evidence: software-verified through unit, coordinator and frontend card tests.
+Upgrade: replace the integration folder, run the configuration check, restart
+Home Assistant and update the Lovelace card resource query parameter to
+`?v=0.7.5`. Rollback: restore integration 0.17.0 (card 0.7.4). Config entries,
+entity ids and session storage keep their format.
+
 ## 0.17.0 - 2026-09-29
 
 ### Show the station contact on the bridge backend

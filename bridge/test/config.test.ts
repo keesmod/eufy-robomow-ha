@@ -196,7 +196,8 @@ test('LAN hosts are validated per 64-character mower id and the single host stay
   rejects(syntheticValues({ host: 'bad host' }), 'host');
   rejects(syntheticValues({ local_timeout_ms: 500 }), 'local_timeout_ms');
   assert.deepEqual(parseOptions(`{"hosts":{"${idA}":"192.0.2.10"}}`), { hosts: { [idA]: '192.0.2.10' } });
-  assert.throws(() => parseOptions('{"hosts":"x"}'), (error: unknown) => error instanceof ConfigError && error.key === 'hosts');
+  assert.deepEqual(parseOptions(`{"hosts":"${idA}=192.0.2.10"}`), { hosts: `${idA}=192.0.2.10` });
+  assert.throws(() => parseOptions('{"hosts":123}'), (error: unknown) => error instanceof ConfigError && error.key === 'hosts');
   assert.throws(() => parseOptions('{"hosts":{"a":1}}'), (error: unknown) => error instanceof ConfigError && error.key === 'hosts');
 });
 
