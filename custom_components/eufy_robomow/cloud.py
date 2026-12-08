@@ -782,42 +782,43 @@ class EufyCloudClient:
         All five settings are always written together.  Unchanged fields are
         read from the device first to preserve them.
         """
-        # Read current values so we can fill in any unchanged fields.
-        current = self.get_settings()
+        with self._lock:
+            # Read current values so we can fill in any unchanged fields.
+            current = self.get_settings()
 
-        new_edge_mm = edge_mm if edge_mm is not None else current["edge_mm"]
-        new_path_mm = path_mm if path_mm is not None else current["path_mm"]
-        new_travel_speed = (
-            travel_speed if travel_speed is not None else current["travel_speed"]
-        )
-        new_blade_speed = (
-            blade_speed if blade_speed is not None else current["blade_speed"]
-        )
-        new_pad_direction = (
-            pad_direction if pad_direction is not None else current["pad_direction"]
-        )
+            new_edge_mm = edge_mm if edge_mm is not None else current["edge_mm"]
+            new_path_mm = path_mm if path_mm is not None else current["path_mm"]
+            new_travel_speed = (
+                travel_speed if travel_speed is not None else current["travel_speed"]
+            )
+            new_blade_speed = (
+                blade_speed if blade_speed is not None else current["blade_speed"]
+            )
+            new_pad_direction = (
+                pad_direction if pad_direction is not None else current["pad_direction"]
+            )
 
-        blob155 = _encode_dp155(
-            new_edge_mm,
-            new_path_mm,
-            new_travel_speed,
-            new_blade_speed,
-            new_pad_direction,
-        )
-        _LOGGER.debug(
-            "Publishing DP155: edge=%dmm path=%dmm travel=%s blade=%s pad=%d°",
-            new_edge_mm,
-            new_path_mm,
-            new_travel_speed,
-            new_blade_speed,
-            new_pad_direction,
-        )
-        self._tuya_request_with_retry(
-            "tuya.m.device.dp.publish",
-            data={
-                "devId": self._device_id,
-                "gwId": self._device_id,
-                "uid": self._tuya_username,
-                "dps": {"155": blob155},
-            },
-        )
+            blob155 = _encode_dp155(
+                new_edge_mm,
+                new_path_mm,
+                new_travel_speed,
+                new_blade_speed,
+                new_pad_direction,
+            )
+            _LOGGER.debug(
+                "Publishing DP155: edge=%dmm path=%dmm travel=%s blade=%s pad=%d°",
+                new_edge_mm,
+                new_path_mm,
+                new_travel_speed,
+                new_blade_speed,
+                new_pad_direction,
+            )
+            self._tuya_request_with_retry(
+                "tuya.m.device.dp.publish",
+                data={
+                    "devId": self._device_id,
+                    "gwId": self._device_id,
+                    "uid": self._tuya_username,
+                    "dps": {"155": blob155},
+                },
+            )

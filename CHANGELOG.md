@@ -35,13 +35,14 @@ know, but saving the options there drops it.
 - `EufyCloudClient` now serializes session access with a lock, closes its HTTP
   sessions on unload and discovery exit, and omits raw upstream JSON payloads
   from raised error messages.
-- The companion card now translates `uncertain` command states and `bridge:*`
-  confirmation evidence, and stale options/docs wording is updated.
+- The companion card (0.7.5) now translates `uncertain` command states and
+  `bridge:*` confirmation evidence, and stale options/docs wording is updated.
 
 Evidence: software-verified through unit, coordinator and frontend card tests.
-Upgrade: replace the integration folder, run the configuration check and restart
-Home Assistant. Rollback: restore integration 0.17.0. Config entries, entity ids
-and session storage keep their format.
+Upgrade: replace the integration folder, run the configuration check, restart
+Home Assistant and update the Lovelace card resource query parameter to
+`?v=0.7.5`. Rollback: restore integration 0.17.0 (card 0.7.4). Config entries,
+entity ids and session storage keep their format.
 
 ## 0.17.0 - 2026-09-29
 

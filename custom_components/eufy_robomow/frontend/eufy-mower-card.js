@@ -1,5 +1,5 @@
 /* Eufy Mower Card — uses Home Assistant entities and authenticated image proxy. */
-export const CARD_VERSION = "0.7.4";
+export const CARD_VERSION = "0.7.5";
 const unavailable = new Set(["unknown", "unavailable", ""]);
 export const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export function ageSeconds(value, now = Date.now()) {

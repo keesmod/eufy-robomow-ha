@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import asyncio
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError
 
+from custom_components.eufy_robomow import async_unload_entry
 from custom_components.eufy_robomow.cloud import EufyCloudClient, TuyaSessionError
+from custom_components.eufy_robomow.config_flow import _discover_devices
 from custom_components.eufy_robomow.const import (
     BACKEND_LOCAL,
     CONF_DEVICE_ID,
+    DOMAIN,
     DP_CHILD_PROTECTION,
     DP_RAIN_DETECTION,
     OPERATING_MODE_CONTROL,
@@ -68,6 +71,67 @@ def test_cloud_client_closes_sessions_and_omits_raw_payloads() -> None:
         client._tuya_request("tuya.m.device.dp.get")
     assert "SENSITIVE_TOKEN_DATA" not in str(exc_info.value)
 
+    fake_resp.json.return_value = {
+        "success": False,
+        "errorCode": "DEVICE_OFFLINE",
+        "secretField": "SENSITIVE_DEVICE_DATA",
+    }
+    with pytest.raises(RuntimeError) as runtime_exc:
+        client._tuya_request("tuya.m.device.dp.get")
+    assert "SENSITIVE_DEVICE_DATA" not in str(runtime_exc.value)
+
+    fake_login_resp = MagicMock()
+    fake_login_resp.status_code = 401
+    fake_login_resp.json.return_value = {"secretBlob": "SENSITIVE_LOGIN_DATA"}
+    client._eufy_session.post.return_value = fake_login_resp
+    with pytest.raises(ValueError) as login_exc:
+        client._eufy_login()
+    assert "SENSITIVE_LOGIN_DATA" not in str(login_exc.value)
+
     client.close()
     client._eufy_session.close.assert_called_once()
     client._tuya_session.close.assert_called_once()
+
+
+def test_async_unload_entry_closes_cloud_client_in_executor() -> None:
+    hass = MagicMock()
+    hass.config_entries.async_unload_platforms = AsyncMock(return_value=True)
+    executor_calls: list[object] = []
+
+    async def fake_executor(func, *args):
+        executor_calls.append(func)
+        return func(*args)
+
+    hass.async_add_executor_job = fake_executor
+    entry = MagicMock()
+    entry.entry_id = "entry-1"
+    coordinator = MagicMock()
+    coordinator.session_store = MagicMock()
+    coordinator.session_store.async_save = AsyncMock()
+    coordinator.cloud_client = MagicMock()
+    hass.data = {DOMAIN: {"entry-1": coordinator}}
+
+    result = asyncio.run(async_unload_entry(hass, entry))
+    assert result is True
+    assert executor_calls == [coordinator.cloud_client.close]
+    coordinator.cloud_client.close.assert_called_once()
+    assert "entry-1" not in hass.data[DOMAIN]
+
+
+def test_discover_devices_closes_client_on_success_and_error() -> None:
+    with patch("custom_components.eufy_robomow.cloud.EufyCloudClient") as cls:
+        instance = MagicMock()
+        instance.list_all_devices.return_value = [{"devId": "d1", "localKey": "k1"}]
+        cls.return_value = instance
+        assert _discover_devices("user@example.invalid", "pw") == [
+            {"devId": "d1", "localKey": "k1"}
+        ]
+        instance.close.assert_called_once()
+
+    with patch("custom_components.eufy_robomow.cloud.EufyCloudClient") as cls:
+        instance = MagicMock()
+        instance.list_all_devices.side_effect = ValueError("bad auth")
+        cls.return_value = instance
+        with pytest.raises(ValueError, match="bad auth"):
+            _discover_devices("user@example.invalid", "pw")
+        instance.close.assert_called_once()

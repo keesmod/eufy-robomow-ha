@@ -1706,3 +1706,34 @@ test('cloud activity expires while a slow refresh is pending and cannot make sta
   assert.deepEqual(refused.json, { error: 'telemetry_stale' });
   assert.equal(log.commands.length, 0, 'cloud evidence never enables or confirms a physical command');
 });
+
+test('bridge shutdown awaits in-flight cloud state reads before shutting down the client', async (t) => {
+  const log = sessionLog();
+  const order: string[] = [];
+  let releaseCloud: () => void = () => {};
+  const f = await fixture(t, { host: HOST_A }, {
+    openLocalSession: sessions(log, async () => telemetry(new Date(T0).toISOString())),
+    workParametersWaitMs: 10,
+  });
+  const baseShutdown = f.adapter.shutdown.bind(f.adapter);
+  f.adapter.shutdown = async () => {
+    order.push('shutdown');
+    await baseShutdown();
+  };
+  f.adapter.readCloudWorkParameters = () => new Promise((resolve) => {
+    releaseCloud = () => {
+      order.push('cloud_read_settled');
+      resolve({ observedAt: new Date(T0).toISOString(), value: workValue() });
+    };
+  });
+  await f.bridge.connect();
+  // Trigger a state request whose slow cloud read outlasts workParametersWaitMs.
+  const state = await f.get(`${MOWERS_PATH}/${ID_A}/state`);
+  assert.equal(state.status, 200);
+  const stopping = f.bridge.stop();
+  await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.deepEqual(order, [], 'client.shutdown must wait for in-flight cloud reads');
+  releaseCloud();
+  await stopping;
+  assert.deepEqual(order, ['cloud_read_settled', 'shutdown']);
+});
