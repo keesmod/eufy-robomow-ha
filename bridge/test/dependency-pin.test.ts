@@ -19,7 +19,6 @@ test('the client is pinned to the exact release tarball with its recorded integr
   assert.deepEqual(Object.keys(dependencies), [CLIENT_PACKAGE], 'the library is the only runtime dependency');
   assert.equal(dependencies[CLIENT_PACKAGE], CLIENT_TARBALL);
   assert.match(CLIENT_TARBALL, /^https:\/\/github\.com\/keesmod\/eufy-mega-client\/releases\/download\/v(\d+\.\d+\.\d+)\/keesmod-eufy-mega-client-\1\.tgz$/);
-  assert.ok(!/github:|#|\/tree\/|\/archive\//.test(dependencies[CLIENT_PACKAGE] ?? ''), 'never a branch, tag or commit reference');
   const packages = lock.packages as Record<string, Record<string, unknown>>;
   const locked = packages[`node_modules/${CLIENT_PACKAGE}`];
   assert.ok(locked, 'the lockfile records the library');

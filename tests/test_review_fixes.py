@@ -46,9 +46,21 @@ def test_cloud_select_reflects_coordinator_availability() -> None:
     assert entity.current_option == "normal"
 
 
-def test_generic_sensor_does_not_override_coordinator_entity_listener() -> None:
-    assert "async_added_to_hass" not in EufyGenericSensor.__dict__
-    assert "_handle_update" not in EufyGenericSensor.__dict__
+def test_generic_sensor_publishes_once_per_coordinator_update() -> None:
+    coordinator = MagicMock()
+    coordinator.data = {"42": 10}
+    entry = MagicMock()
+    entry.data = {CONF_DEVICE_ID: "synthetic-device"}
+    sensor = EufyGenericSensor(coordinator, entry, "42")
+
+    with patch.object(sensor, "async_write_ha_state") as publish:
+        asyncio.run(sensor.async_added_to_hass())
+        coordinator.async_add_listener.assert_called_once()
+        listener = coordinator.async_add_listener.call_args.args[0]
+        coordinator.data = {"42": 20}
+        listener()
+        publish.assert_called_once_with()
+        assert sensor.native_value == "20"
 
 
 def test_cloud_client_closes_sessions_and_omits_raw_payloads() -> None:
