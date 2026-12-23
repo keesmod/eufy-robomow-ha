@@ -36,8 +36,9 @@ restart and Tuya Local loaded again. The mower was offline, so this version has
 no hardware evidence on tinytuya 1.22.0.
 Upgrade: replace the integration folder, run the configuration check and restart
 Home Assistant. Rollback: restore integration 0.17.1. Home Assistant then
-installs tinytuya 1.20.0 again on start. Config entries, entity ids and session
-storage keep their format.
+installs tinytuya 1.20.0 again on start, which breaks Tuya Local 2026.12.0 on
+the same installation. Config entries, entity ids and session storage keep their
+format.
 
 ## 0.17.1 - 2026-12-08
 

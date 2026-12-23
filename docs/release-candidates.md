@@ -21,9 +21,12 @@ backends and rollback are described in
 | Mower bridge, container image | 0.14.2 | `@keesmod/eufy-mega-client` 0.27.0 by release tarball and sha512 integrity, `node:24-bookworm-slim` by digest |
 | Mower bridge, Home Assistant app `eufy_mower_bridge` | 0.14.2 | the same inputs, built by the Supervisor on the host |
 
-The integration's runtime dependencies are pinned to the versions validated
-with Home Assistant 2026.7.2 and the E15's Tuya 3.5 transport. TinyTuya stays
-at 1.20.0 until another version passes the same local protocol tests.
+The integration's runtime dependencies in this candidate were validated with
+Home Assistant 2026.7.2 and the E15's Tuya 3.5 transport. Since integration
+0.17.2 the manifest requires TinyTuya 1.20.0 or newer instead of exactly 1.20.0.
+Home Assistant shares one Python environment between integrations, and Tuya
+Local 2026.12.0 requires 1.22.0. No newer TinyTuya version has passed the local
+protocol tests on the E15 yet.
 
 Bridge/app 0.14.2 differs from 0.14.1 only by the locked `qs`, 6.17.1 instead
 of 6.16.0. That version is outside the range of
