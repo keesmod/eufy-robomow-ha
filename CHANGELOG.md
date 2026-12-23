@@ -21,6 +21,24 @@ The session store has kept storage version 1 since 0.7.0 and the options have
 kept their keys since 0.11.0. An older version ignores an option it does not
 know, but saving the options there drops it.
 
+## 0.17.2 - 2026-12-23
+
+### Allow newer tinytuya versions
+
+- The integration now requires tinytuya 1.20.0 or newer instead of exactly
+  1.20.0. Home Assistant installs integration requirements into one shared
+  environment. The exact pin reinstalled tinytuya 1.20.0 on every start, which
+  broke Tuya Local 2026.12.0 because it needs 1.22.0.
+
+Evidence: software-verified through Ruff and pytest. On Home Assistant 2026.12.3
+with Tuya Local 2026.12.0, the range kept tinytuya 1.22.0 installed across a
+restart and Tuya Local loaded again. The mower was offline, so this version has
+no hardware evidence on tinytuya 1.22.0.
+Upgrade: replace the integration folder, run the configuration check and restart
+Home Assistant. Rollback: restore integration 0.17.1. Home Assistant then
+installs tinytuya 1.20.0 again on start. Config entries, entity ids and session
+storage keep their format.
+
 ## 0.17.1 - 2026-12-08
 
 ### Safety, availability and card hardening
