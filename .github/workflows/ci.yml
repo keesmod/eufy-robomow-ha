@@ -122,6 +122,10 @@ jobs:
         run: |
           python -c 'import json; print("\n".join(json.load(open("custom_components/eufy_robomow/manifest.json"))["requirements"]))' > /tmp/runtime-requirements.txt
           python -m pip_audit --requirement /tmp/runtime-requirements.txt
+          # A range resolves to its newest version. Home Assistant keeps an
+          # installed version that satisfies the range, so audit the floor too.
+          sed 's/>=/==/' /tmp/runtime-requirements.txt > /tmp/runtime-requirements-floor.txt
+          python -m pip_audit --requirement /tmp/runtime-requirements-floor.txt
 
   secrets:
     runs-on: ubuntu-latest
